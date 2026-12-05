@@ -2,7 +2,7 @@
 
 # SocialCard Studio
 
-SocialCard Studio 2.0.0 is a JavaFX desktop app for composing, reading and writing NFC tags with [SocialCard](https://github.com/Vijiyarathan-Rithush/socialcard).
+SocialCard Studio 2.0.1 is a JavaFX desktop app for composing, reading and writing NFC tags with [SocialCard](https://github.com/Vijiyarathan-Rithush/socialcard).
 
 ![Java 25](https://img.shields.io/badge/Java-25-111111?style=for-the-badge)
 [![Windows x64](https://img.shields.io/badge/Windows-x64-ff743d?style=for-the-badge)](https://github.com/Vijiyarathan-Rithush/socialcard-studio/releases)
@@ -56,7 +56,7 @@ The editor counts the bytes of the complete **NDEF** (NFC Data Exchange Format) 
 
 Classic support requires a valid **MAD1** (MIFARE Application Directory) with a contiguous NFC allocation and an existing NDEF TLV. Fewer NFC sectors or a later NDEF starting position reduce the space available. Studio can read supported read-only layouts. Before writing it checks the allocation, access conditions and available space. Blank Classic cards need to be NDEF-formatted separately.
 
-After a connection failure during a write, reconnect and read the tag to inspect its contents before trying again.
+If a write fails, check the status at the bottom of the window. It includes the failed operation and any diagnostic returned by the reader. For example, a Classic sector authentication failure while reading the directory can indicate a blank card or a card prepared with different keys. After an interrupted write, reconnect and read the tag to inspect its contents before trying again.
 
 ## Build and verify
 

@@ -368,7 +368,7 @@ public final class StudioController
         final int remaining = limit - bytes;
         final int difference = Math.abs(remaining);
         final String space = difference + (difference == 1 ? " byte" : " bytes") + (remaining < 0 ? " over" : " free");
-        label.setText(layout + "  Â·  " + space);
+        label.setText(layout + " - " + space);
         bar.setProgress(Math.min(1, (double) bytes / limit));
         bar.pseudoClassStateChanged(OVER_CAPACITY, remaining < 0);
     }
@@ -447,7 +447,7 @@ public final class StudioController
             return;
         }
 
-        run("Writing and verifying tag", "Write failed", () ->
+        run("Writing and verifying tag", "Tag write", () ->
         {
             tagAccess.write(readerName, tagId, data);
             return null;
@@ -536,14 +536,18 @@ public final class StudioController
 
     static String errorMessage(final String title, final Throwable error)
     {
-        final String detail = error.getMessage();
-
-        if (detail == null || detail.isBlank())
+        final StringBuilder description = new StringBuilder(title);
+        String previous = title;
+        for (Throwable cause = error; cause != null; cause = cause.getCause())
         {
-            return title;
+            final String detail = cause.getMessage();
+            if (detail != null && !detail.isBlank() && !detail.equals(previous))
+            {
+                description.append('\n').append(detail);
+                previous = detail;
+            }
         }
-
-        return title + "\n" + detail;
+        return description.toString();
     }
 
     private void updateButtons()
