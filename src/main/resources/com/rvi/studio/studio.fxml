@@ -34,9 +34,11 @@
                 <VBox spacing="11" styleClass="panel">
                     <Label text="Tag storage" styleClass="panel-title"/>
                     <Label fx:id="byteCount" styleClass="storage-count"/>
-                    <ProgressBar fx:id="capacityBar" maxWidth="Infinity"
-                                 accessibleText="Tag storage used"/>
-                    <Label text="Typical NTAG215 capacity, including TLV overhead"
+                    <Label fx:id="ntagCapacity" styleClass="muted"/>
+                    <ProgressBar fx:id="ntagBar" maxWidth="Infinity" accessibleText="Typical NTAG215 usage"/>
+                    <Label fx:id="classicCapacity" styleClass="muted"/>
+                    <ProgressBar fx:id="classicBar" maxWidth="Infinity" accessibleText="Full Classic 1K usage"/>
+                    <Label text="Estimates for an empty layout. Studio checks the space on your tag before writing."
                            wrapText="true" styleClass="muted"/>
                 </VBox>
                 <Region VBox.vgrow="ALWAYS"/>

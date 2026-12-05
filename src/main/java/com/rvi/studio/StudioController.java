@@ -31,7 +31,6 @@ public final class StudioController
 {
     static final ButtonType CANCEL = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
 
-    private static final int REFERENCE_CAPACITY = 496;
     private static final int MAX_DRAFT_RECORDS = 504;
     private static final PseudoClass OVER_CAPACITY = PseudoClass.getPseudoClass("over-capacity");
 
@@ -52,7 +51,10 @@ public final class StudioController
     @FXML private Label readerStatus;
     @FXML private Button refreshButton;
     @FXML private Label byteCount;
-    @FXML private ProgressBar capacityBar;
+    @FXML private ProgressBar ntagBar;
+    @FXML private ProgressBar classicBar;
+    @FXML private Label ntagCapacity;
+    @FXML private Label classicCapacity;
     @FXML private Button readButton;
     @FXML private Button writeButton;
     @FXML private Label status;
@@ -292,16 +294,19 @@ public final class StudioController
 
         draft = null;
         byteCount.getStyleClass().remove("error-text");
-        capacityBar.pseudoClassStateChanged(OVER_CAPACITY, false);
-        capacityBar.setProgress(0);
-
         if (snapshot.isEmpty())
         {
-            byteCount.setText("0 / " + REFERENCE_CAPACITY + " Bytes");
+            showCapacity(ntagCapacity, ntagBar, "Typical NTAG215", 0, DraftEncoding.TYPICAL_NTAG215_LIMIT);
+            showCapacity(classicCapacity, classicBar, "Full Classic 1K", 0, DraftEncoding.FULL_CLASSIC_1K_LIMIT);
+            byteCount.setText("0 NDEF bytes");
             updateButtons();
             return;
         }
 
+        ntagCapacity.setText("Typical NTAG215");
+        classicCapacity.setText("Full Classic 1K");
+        ntagBar.setProgress(0);
+        classicBar.setProgress(0);
         byteCount.setText("Calculating size");
         updateButtons();
         encodingJob = encodingWorker.submit(() -> encodeDraft(snapshot, revision));
@@ -336,7 +341,7 @@ public final class StudioController
 
     private void showDraftEncoding(final DraftEncoding encoded, final long revision)
     {
-        final int bytes = encoded.bytes();
+        final int bytes = encoded.ndefBytes();
 
         if (closed || revision != draftRevision)
         {
@@ -344,18 +349,28 @@ public final class StudioController
         }
 
         encodingJob = null;
-        final boolean overCapacity = bytes > REFERENCE_CAPACITY;
-        draft = overCapacity ? null : encoded.message();
-        byteCount.setText(bytes + " / " + REFERENCE_CAPACITY + " Bytes");
-        capacityBar.setProgress(Math.min(1, (double) bytes / REFERENCE_CAPACITY));
-        capacityBar.pseudoClassStateChanged(OVER_CAPACITY, overCapacity);
+        draft = encoded.fitsLargestLayout() ? encoded.message() : null;
+        byteCount.setText(bytes + " NDEF bytes");
+        showCapacity(ntagCapacity, ntagBar, "Typical NTAG215", bytes, DraftEncoding.TYPICAL_NTAG215_LIMIT);
+        showCapacity(classicCapacity, classicBar, "Full Classic 1K", bytes, DraftEncoding.FULL_CLASSIC_1K_LIMIT);
 
-        if (overCapacity)
+        if (draft == null)
         {
             byteCount.getStyleClass().add("error-text");
         }
 
         updateButtons();
+    }
+
+    private static void showCapacity(final Label label, final ProgressBar bar, final String layout,
+                                     final int bytes, final int limit)
+    {
+        final int remaining = limit - bytes;
+        final int difference = Math.abs(remaining);
+        final String space = difference + (difference == 1 ? " byte" : " bytes") + (remaining < 0 ? " over" : " free");
+        label.setText(layout + "  Â·  " + space);
+        bar.setProgress(Math.min(1, (double) bytes / limit));
+        bar.pseudoClassStateChanged(OVER_CAPACITY, remaining < 0);
     }
 
     @FXML
@@ -420,7 +435,7 @@ public final class StudioController
         status.setText("Tag ready to write");
 
         if (!confirm("Overwrite tag",
-                "Keep the tag on the reader while its contents are replaced and verified",
+                "Keep tag " + tagId + " on the reader while its contents are replaced and verified.",
                 "Write to tag"))
         {
             return;
