@@ -43,7 +43,7 @@ final class NfcTagAccess
         }
         catch (final CardException error)
         {
-            throw new ReaderServiceException("Could not write to the tag", error);
+            throw new ReaderServiceException("Write was not verified. Read the tag before trying again.", error);
         }
     }
 
