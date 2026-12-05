@@ -20,11 +20,11 @@ final class NfcTagAccess
     {
         try (final TagConnection connection = openConnection.apply(readerName))
         {
-            return requireTagId(connection.readId());
+            return readTagId(connection);
         }
         catch (final CardException error)
         {
-            throw new ReaderServiceException("Could not identify the tag", error);
+            throw new ReaderServiceException("Could not close the tag identification connection", error);
         }
     }
 
@@ -34,16 +34,35 @@ final class NfcTagAccess
 
         try (final TagConnection connection = openConnection.apply(readerName))
         {
-            if (!expectedTagId.equals(requireTagId(connection.readId())))
+            if (!expectedTagId.equals(readTagId(connection)))
             {
                 throw new ReaderServiceException("The tag has changed");
             }
 
-            connection.write(message);
+            try
+            {
+                connection.write(message);
+            }
+            catch (final CardException error)
+            {
+                throw new ReaderServiceException("Write was not verified. Read the tag before trying again.", error);
+            }
         }
         catch (final CardException error)
         {
-            throw new ReaderServiceException("Write was not verified. Read the tag before trying again.", error);
+            throw new ReaderServiceException("Tag written and verified, but disconnecting the reader failed.", error);
+        }
+    }
+
+    private static String readTagId(final TagConnection connection)
+    {
+        try
+        {
+            return requireTagId(connection.readId());
+        }
+        catch (final CardException error)
+        {
+            throw new ReaderServiceException("Could not read the tag UID. No write was started.", error);
         }
     }
 

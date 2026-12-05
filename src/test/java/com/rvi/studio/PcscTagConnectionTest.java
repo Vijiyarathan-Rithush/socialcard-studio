@@ -50,6 +50,40 @@ final class PcscTagConnectionTest
     }
 
     @Test
+    void writeStatusIncludesTheFailedClassicOperationAndReaderStatus() throws CardException
+    {
+        final ScriptedCard card = new ScriptedCard(CLASSIC, "010203049000", "9000", "6300");
+        final TagConnection connection = PcscTagConnection.open(card, READER);
+        final NfcTagAccess access = new NfcTagAccess(name -> connection);
+        final var message = new NDefEncoder().encodeURI("https://rithush.dev");
+
+        final var failure = assertThrows(ReaderServiceException.class,
+                () -> access.write(READER, "01020304", message));
+        final String status = StudioController.errorMessage("Write failed", failure);
+
+        assertTrue(status.contains("authenticate sector 0"));
+        assertTrue(status.contains("6300"));
+        assertTrue(status.contains("Read the tag before trying again."));
+        assertEquals(List.of(0xCA, 0x82, 0x86), card.instructions);
+    }
+
+    @Test
+    void uidTransportFailureIsReportedBeforeWriting() throws CardException
+    {
+        final ScriptedCard card = new ScriptedCard(CLASSIC);
+        final TagConnection connection = PcscTagConnection.open(card, READER);
+        final NfcTagAccess access = new NfcTagAccess(name -> connection);
+
+        final var failure = assertThrows(ReaderServiceException.class, () -> access.write(READER,
+                "01020304", new NDefEncoder().encodeURI("https://example.com")));
+        final String status = StudioController.errorMessage("Write failed", failure);
+
+        assertTrue(status.contains("No write was started."));
+        assertTrue(status.contains("Simulated disconnect"));
+        assertEquals(List.of(0xCA), card.instructions);
+    }
+
+    @Test
     void unsupportedProductIsDisconnectedBeforeAnyWrite()
     {
         final ScriptedCard card = new ScriptedCard(ULTRALIGHT, "d543000004040201000f039000");
